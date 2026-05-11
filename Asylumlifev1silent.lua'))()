@@ -1,0 +1,129 @@
+-- [[ GOD HUH HUB - ALL-IN-ONE VERSION ]] --
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+-- 1. HỆ THỐNG NHẬN DIỆN THÔNG MINH
+local lp = game.Players.LocalPlayer
+local placeId = game.PlaceId
+local success, info = pcall(function() return game:GetService("MarketplaceService"):GetProductInfo(placeId) end)
+local gameName = success and info.Name:lower() or ""
+local isAsylum = string.find(gameName, "asylum") or string.find(gameName, "tị nạn")
+
+-- 2. KHỞI TẠO GIAO DIỆN (CUSTOM UI - KHÔNG LỖI NIL)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.Name = "GodHuh_Gop"
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 220, 0, 300)
+Main.Position = UDim2.new(0.1, 0, 0.2, 0)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Main.BorderSizePixel = 2
+Main.Active = true
+Main.Draggable = true -- Có thể kéo menu đi chỗ khác
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Text = isAsylum and "GOD HUH - ASYLUM LIFE" or "GOD HUH - CHUNG"
+Title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Title.TextColor3 = Color3.fromRGB(0, 255, 255)
+Title.TextSize = 14
+
+-- Biến điều khiển
+_G.KillAura = false
+_G.ESP = false
+_G.Speed = 16
+
+-- Hàm tạo nút
+local function CreateButton(text, pos, callback)
+    local btn = Instance.new("TextButton", Main)
+    btn.Size = UDim2.new(0.9, 0, 0, 45)
+    btn.Position = pos
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 16
+    
+    btn.MouseButton1Click:Connect(function()
+        callback(btn)
+    end)
+    return btn
+end
+
+-- 3. GỘP CÁC TÍNH NĂNG
+
+-- Nút Kill Aura
+CreateButton("Kill Aura: TẮT", UDim2.new(0.05, 0, 0.15, 0), function(btn)
+    _G.KillAura = not _G.KillAura
+    btn.Text = "Kill Aura: " .. (_G.KillAura and "BẬT" or "TẮT")
+    btn.BackgroundColor3 = _G.KillAura and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+    
+    task.spawn(function()
+        while _G.KillAura do
+            pcall(function()
+                for _, v in pairs(game.Players:GetPlayers()) do
+                    if v ~= lp and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                        local dist = (lp.Character.HumanoidRootPart.Position - v.Character.HumanoidRootPart.Position).Magnitude
+                        if dist < 20 then
+                            local tool = lp.Character:FindFirstChildOfClass("Tool")
+                            if tool then tool:Activate() end
+                        end
+                    end
+                end
+            end)
+            task.wait(0.1)
+        end
+    end)
+end)
+
+-- Nút ESP (Xuyên tường)
+CreateButton("ESP: TẮT", UDim2.new(0.05, 0, 0.35, 0), function(btn)
+    _G.ESP = not _G.ESP
+    btn.Text = "ESP: " .. (_G.ESP and "BẬT" or "TẮT")
+    btn.BackgroundColor3 = _G.ESP and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(50, 50, 50)
+    
+    task.spawn(function()
+        while task.wait(1) do
+            if not _G.ESP then
+                for _, p in pairs(game.Players:GetPlayers()) do
+                    if p.Character and p.Character:FindFirstChild("GodHuhHighlight") then
+                        p.Character.GodHuhHighlight:Destroy()
+                    end
+                end
+                break
+            end
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p ~= lp and p.Character and not p.Character:FindFirstChild("GodHuhHighlight") then
+                    local h = Instance.new("Highlight", p.Character)
+                    h.Name = "GodHuhHighlight"
+                    h.FillColor = Color3.fromRGB(255, 0, 0)
+                    h.OutlineColor = Color3.fromRGB(255, 255, 255)
+                end
+            end
+        end
+    end)
+end)
+
+-- Nút Speed
+CreateButton("Tốc độ: Bình thường", UDim2.new(0.05, 0, 0.55, 0), function(btn)
+    if _G.Speed == 16 then _G.Speed = 80 else _G.Speed = 16 end
+    btn.Text = "Tốc độ: " .. (_G.Speed == 16 and "Bình thường" or "Siêu nhanh")
+    btn.BackgroundColor3 = _G.Speed == 80 and Color3.fromRGB(0, 150, 150) or Color3.fromRGB(50, 50, 50)
+    
+    if lp.Character and lp.Character:FindFirstChild("Humanoid") then
+        lp.Character.Humanoid.WalkSpeed = _G.Speed
+    end
+end)
+
+-- Nút Tắt Menu (Ẩn giao diện)
+CreateButton("Đóng Menu (Tạm thời)", UDim2.new(0.05, 0, 0.75, 0), function(btn)
+    Main.Visible = false
+    print("Nhấn nút của Delta để chạy lại nếu muốn mở menu.")
+end)
+
+-- Thông báo khởi động
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "God Huh Hub",
+    Text = "Đã gộp thành công! Chúc bạn chơi vui vẻ.",
+    Duration = 5
+})
